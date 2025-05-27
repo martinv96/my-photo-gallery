@@ -2,6 +2,13 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+npx create-next-app@latest my-photo-gallery --typescript --app --tailwind --eslint --src-dir --import-alias "@/*"
+cd my-photo-gallery
+
+npm install react@18 react-dom@18 framer-motion@7
+
+
+
 First, run the development server:
 
 ```bash

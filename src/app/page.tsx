@@ -1,102 +1,185 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import Image from "next/image";
+import {
+  photosIles,
+  photosRuelles,
+  photosSaintMarc,
+  photosRialto,
+  photosGondoles,
+  photosMoi,
+} from "./data/photos";
 
-export default function Home() {
+type Photo = {
+  id: number;
+  src: string;
+  alt: string;
+};
+
+type SectionProps = {
+  title: string;
+  photos: Photo[];
+  onPhotoClick: (photo: Photo) => void;
+};
+
+function Modal({
+  photo,
+  onClose,
+}: {
+  photo: Photo | null;
+  onClose: () => void;
+}) {
+  if (!photo) return null;
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div
+      className="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50"
+      onClick={onClose} // clic sur l'arrière-plan
+    >
+      <button
+        onClick={onClose}
+        className="absolute top-4 right-4 text-white text-3xl font-bold z-50"
+        aria-label="Fermer la modale"
+      >
+        &times;
+      </button>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+      <div
+        className="relative w-full max-w-3xl h-[80vh]"
+        onClick={(e) => e.stopPropagation()} // empêche la fermeture si clic sur l’image
+      >
+        <Image
+          src={photo.src}
+          alt={photo.alt}
+          fill
+          className="object-contain"
+          sizes="100vw"
+        />
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, photos, onPhotoClick }: SectionProps) {
+  return (
+    <section className="mb-12">
+      <h2 className="text-2xl font-bold mb-4">{title}</h2>
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        {photos.map((photo) => (
+          <div
+            key={photo.id}
+            className="relative w-full aspect-[2/3] overflow-hidden rounded-lg shadow-md cursor-pointer group"
+            onClick={() => onPhotoClick(photo)}
           >
             <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
+              src={photo.src}
+              alt={photo.alt}
+              fill
+              className="object-cover transform group-hover:scale-105 transition-transform duration-300"
+              sizes="(max-width: 768px) 100vw, 25vw"
             />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function AboutMe({ onPhotoClick }: { onPhotoClick: (photo: Photo) => void }) {
+  const photo = photosMoi[0];
+
+  return (
+    <section className="max-w-4xl mx-auto px-4 py-12 text-center">
+      <h2 className="text-3xl font-bold mb-6">À propos de moi</h2>
+      <div className="flex flex-col md:flex-row items-center gap-8">
+        <div
+          className="relative w-48 h-64 rounded-xl overflow-hidden shadow-lg cursor-pointer"
+          onClick={() => onPhotoClick(photo)}
+        >
+          <Image
+            src={photo.src}
+            alt={photo.alt}
+            fill
+            className="object-cover"
+            sizes="100vw"
+          />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+        <div className="text-left max-w-md">
+          <h3 className="text-2xl font-semibold">Martin Vallée</h3>
+          <p className="text-gray-700 dark:text-gray-300 mt-2">
+            Développeur web passionné, j’ai conçu ce site pour partager mon
+            amour de la photographie et du voyage. Ce projet est aussi un
+            terrain d’expérimentation créative, entre code et image.
+          </p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
+            Technologies utilisées : Next.js, TailwindCSS, Cloudinary
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Gallery({ onPhotoClick }: { onPhotoClick: (photo: Photo) => void }) {
+  return (
+    <>
+      <Section title="Saint Marc" photos={photosSaintMarc} onPhotoClick={onPhotoClick} />
+      <Section title="Ruelles" photos={photosRuelles} onPhotoClick={onPhotoClick} />
+      <Section title="Rialto" photos={photosRialto} onPhotoClick={onPhotoClick} />
+      <Section title="Gondoles" photos={photosGondoles} onPhotoClick={onPhotoClick} />
+      <Section title="Îles" photos={photosIles} onPhotoClick={onPhotoClick} />
+    </>
+  );
+}
+
+
+export default function Home() {
+  const [darkMode, setDarkMode] = useState(true);
+  const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+
+  useEffect(() => {
+    const root = window.document.documentElement;
+    root.classList.toggle("dark", darkMode);
+  }, [darkMode]);
+
+  return (
+    <div className="min-h-screen bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-500">
+      {/* Header */}
+      <header className="max-w-7xl mx-auto px-4 py-6 flex justify-between items-center border-b border-gray-200 dark:border-gray-700">
+        <h1 className="text-3xl font-extrabold">Venise</h1>
+        <button
+          onClick={() => setDarkMode(!darkMode)}
+          className="bg-gray-200 dark:bg-gray-700 px-4 py-2 rounded-md hover:bg-gray-300 dark:hover:bg-gray-600 transition"
+          aria-label="Toggle Dark Mode"
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+          {darkMode ? "☀️" : "🌙"}
+        </button>
+      </header>
+
+      {/* Intro Section */}
+      <section className="max-w-4xl mx-auto px-4 py-12 text-center">
+        <h2 className="text-4xl font-bold mb-4">Voyage à Venise</h2>
+        <p className="text-lg text-gray-700 dark:text-gray-300 max-w-3xl mx-auto">
+          Une promenade visuelle à travers les ruelles, les canaux et les
+          couchers de soleil de Venise.
+        </p>
+      </section>
+
+      {/* Gallery Section */}
+      <section className="max-w-7xl mx-auto px-4 py-8">
+        <Gallery onPhotoClick={setSelectedPhoto} />
+      </section>
+
+      {/* About Me Section */}
+      <AboutMe onPhotoClick={setSelectedPhoto} />
+
+      {/* Modal */}
+      <Modal photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
+
+      {/* Footer */}
+      <footer className="max-w-7xl mx-auto px-4 py-6 border-t border-gray-200 dark:border-gray-700 text-center text-sm text-gray-500 dark:text-gray-400">
+        © 2025 - Martin Vallée - Tous droits réservés
       </footer>
     </div>
   );
