@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import useInView from "../../hooks/useInView";
 import Image from "next/image";
 import {
   photosIles,
@@ -20,22 +21,82 @@ type Photo = {
 type SectionProps = {
   title: string;
   photos: Photo[];
-  onPhotoClick: (photo: Photo) => void;
+  onPhotoClick: (photo: Photo, sectionPhotos: Photo[]) => void;
 };
 
 function Modal({
   photo,
+  photos,
   onClose,
+  onPhotoChange,
 }: {
   photo: Photo | null;
+  photos: Photo[];
   onClose: () => void;
+  onPhotoChange: (photo: Photo | null) => void;
 }) {
-  if (!photo) return null;
+  const [displayedPhoto, setDisplayedPhoto] = useState<Photo | null>(photo);
+  const [isTransitioning, setIsTransitioning] = useState(false);
+  const [direction, setDirection] = useState<"left" | "right">("right");
+
+  useEffect(() => {
+    if (!photo) {
+      setDisplayedPhoto(null);
+      return;
+    }
+
+    if (photo.id === displayedPhoto?.id) return;
+
+    // Détermine la direction
+    if (displayedPhoto) {
+      const currentIndex = photos.findIndex((p) => p.id === displayedPhoto.id);
+      const newIndex = photos.findIndex((p) => p.id === photo.id);
+      setDirection(newIndex > currentIndex ? "right" : "left");
+    }
+
+    setIsTransitioning(true);
+
+    const timeout = setTimeout(() => {
+      setDisplayedPhoto(photo);
+      setIsTransitioning(false);
+    }, 300);
+
+    return () => clearTimeout(timeout);
+  }, [photo, displayedPhoto, photos]);
+
+  // Gestion des flèches (reste identique)
+  const handleNext = useCallback(() => {
+    if (!displayedPhoto) return;
+    const currentIndex = photos.findIndex((p) => p.id === displayedPhoto.id);
+    const nextPhoto = photos[(currentIndex + 1) % photos.length];
+    onPhotoChange(nextPhoto);
+  }, [displayedPhoto, photos, onPhotoChange]);
+
+  const handlePrev = useCallback(() => {
+    if (!displayedPhoto) return;
+    const currentIndex = photos.findIndex((p) => p.id === displayedPhoto.id);
+    const prevPhoto = photos[(currentIndex - 1 + photos.length) % photos.length];
+    onPhotoChange(prevPhoto);
+  }, [displayedPhoto, photos, onPhotoChange]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowRight") handleNext();
+      else if (e.key === "ArrowLeft") handlePrev();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleNext, handlePrev, onClose]);
+
+  if (!displayedPhoto) return null;
+
+  const currentIndex = photos.findIndex((p) => p.id === displayedPhoto.id);
 
   return (
     <div
       className="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center z-50"
-      onClick={onClose} // clic sur l'arrière-plan
+      onClick={onClose}
     >
       <button
         onClick={onClose}
@@ -46,19 +107,103 @@ function Modal({
       </button>
 
       <div
-        className="relative w-full max-w-3xl h-[80vh]"
-        onClick={(e) => e.stopPropagation()} // empêche la fermeture si clic sur l’image
+        className="relative flex items-center justify-center max-h-[80vh] px-4"
+        onClick={(e) => e.stopPropagation()}
       >
-        <Image
-          src={photo.src}
-          alt={photo.alt}
-          fill
-          className="object-contain"
-          sizes="100vw"
-        />
+        <button
+          onClick={handlePrev}
+          className="absolute left-6 md:left-8 text-white text-4xl font-bold z-50 rounded-full p-2 bg-black bg-opacity-40 hover:bg-opacity-70 hover:scale-125 transition shadow-lg hover:shadow-2xl focus:outline-none focus:ring-4 focus:ring-white/70"
+          aria-label="Image précédente"
+        >
+          ‹
+        </button>
+
+        <div
+          className={`relative max-w-[37vh] max-h-[80vh] rounded-lg overflow-hidden`}
+          style={{ width: 800, height: 600 }}
+        >
+          {/* Ancienne photo qui sort */}
+          {isTransitioning && displayedPhoto && (
+            <Image
+              key={"old"}
+              src={displayedPhoto.src}
+              alt={displayedPhoto.alt}
+              width={800}
+              height={600}
+              className={`object-contain max-h-[80vh] transition-transform duration-300 absolute top-0 left-0 ${
+                direction === "right"
+                  ? "translate-x-0 animate-slide-out-left"
+                  : "translate-x-0 animate-slide-out-right"
+              }`}
+              priority
+            />
+          )}
+
+          {/* Nouvelle photo qui entre */}
+          {!isTransitioning && photo && (
+            <Image
+              key={"new"}
+              src={photo.src}
+              alt={photo.alt}
+              width={800}
+              height={600}
+              className={`object-contain max-h-[80vh] transition-transform duration-300 absolute top-0 left-0 ${
+                direction === "right"
+                  ? "animate-slide-in-right"
+                  : "animate-slide-in-left"
+              }`}
+              priority
+            />
+          )}
+
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 text-white text-sm bg-black bg-opacity-60 px-3 py-1 rounded-md z-50">
+            {currentIndex + 1} sur {photos.length}
+          </div>
+        </div>
+
+        <button
+          onClick={handleNext}
+          className="absolute right-6 md:right-4 text-white text-4xl font-bold z-50 rounded-full p-2 bg-black bg-opacity-40 hover:bg-opacity-70 hover:scale-125 transition shadow-lg hover:shadow-2xl focus:outline-none focus:ring-4 focus:ring-white/70"
+          aria-label="Image suivante"
+        >
+          ›
+        </button>
       </div>
     </div>
   );
+}
+
+
+
+function PhotoItem({
+  photo,
+  onPhotoClick,
+  sectionPhotos,
+}: {
+  photo: Photo;
+  onPhotoClick: (photo: Photo, sectionPhotos: Photo[]) => void;
+  sectionPhotos: Photo[];
+}) {
+  const { ref, isInView } = useInView();
+
+  return (
+  <div
+    ref={ref}
+    className={`relative w-full aspect-[2/3] overflow-hidden rounded-lg shadow-md cursor-pointer group transition-opacity transition-transform duration-[1200ms] ease-in-out ${
+      isInView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-16"
+    }`}
+    onClick={() => onPhotoClick(photo, sectionPhotos)}
+  >
+    <Image
+      src={photo.src}
+      alt={photo.alt}
+      fill
+      className="object-cover transform group-hover:scale-105 transition-transform duration-300"
+      sizes="(max-width: 768px) 100vw, 25vw"
+    />
+  </div>
+);
+
 }
 
 function Section({ title, photos, onPhotoClick }: SectionProps) {
@@ -67,35 +212,31 @@ function Section({ title, photos, onPhotoClick }: SectionProps) {
       <h2 className="text-2xl font-bold mb-4">{title}</h2>
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
         {photos.map((photo) => (
-          <div
+          <PhotoItem
             key={photo.id}
-            className="relative w-full aspect-[2/3] overflow-hidden rounded-lg shadow-md cursor-pointer group"
-            onClick={() => onPhotoClick(photo)}
-          >
-            <Image
-              src={photo.src}
-              alt={photo.alt}
-              fill
-              className="object-cover transform group-hover:scale-105 transition-transform duration-300"
-              sizes="(max-width: 768px) 100vw, 25vw"
-            />
-          </div>
+            photo={photo}
+            onPhotoClick={onPhotoClick}
+            sectionPhotos={photos}
+          />
         ))}
       </div>
     </section>
   );
 }
 
-function AboutMe({ onPhotoClick }: { onPhotoClick: (photo: Photo) => void }) {
+function AboutMe({
+  onPhotoClick,
+}: {
+  onPhotoClick: (photo: Photo, sectionPhotos: Photo[]) => void;
+}) {
   const photo = photosMoi[0];
-
   return (
     <section className="max-w-4xl mx-auto px-4 py-12 text-center">
       <h2 className="text-3xl font-bold mb-6">À propos de moi</h2>
       <div className="flex flex-col md:flex-row items-center gap-8">
         <div
           className="relative w-48 h-64 rounded-xl overflow-hidden shadow-lg cursor-pointer"
-          onClick={() => onPhotoClick(photo)}
+          onClick={() => onPhotoClick(photo, photosMoi)}
         >
           <Image
             src={photo.src}
@@ -121,7 +262,11 @@ function AboutMe({ onPhotoClick }: { onPhotoClick: (photo: Photo) => void }) {
   );
 }
 
-function Gallery({ onPhotoClick }: { onPhotoClick: (photo: Photo) => void }) {
+function Gallery({
+  onPhotoClick,
+}: {
+  onPhotoClick: (photo: Photo, sectionPhotos: Photo[]) => void;
+}) {
   return (
     <>
       <Section title="Saint Marc" photos={photosSaintMarc} onPhotoClick={onPhotoClick} />
@@ -133,15 +278,20 @@ function Gallery({ onPhotoClick }: { onPhotoClick: (photo: Photo) => void }) {
   );
 }
 
-
 export default function Home() {
   const [darkMode, setDarkMode] = useState(true);
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
+  const [currentSectionPhotos, setCurrentSectionPhotos] = useState<Photo[]>([]);
 
   useEffect(() => {
     const root = window.document.documentElement;
     root.classList.toggle("dark", darkMode);
   }, [darkMode]);
+
+  const handlePhotoClick = (photo: Photo, sectionPhotos: Photo[]) => {
+    setSelectedPhoto(photo);
+    setCurrentSectionPhotos(sectionPhotos);
+  };
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-500">
@@ -157,7 +307,7 @@ export default function Home() {
         </button>
       </header>
 
-      {/* Intro Section */}
+      {/* Intro */}
       <section className="max-w-4xl mx-auto px-4 py-12 text-center">
         <h2 className="text-4xl font-bold mb-4">Voyage à Venise</h2>
         <p className="text-lg text-gray-700 dark:text-gray-300 max-w-3xl mx-auto">
@@ -166,20 +316,25 @@ export default function Home() {
         </p>
       </section>
 
-      {/* Gallery Section */}
+      {/* Gallery */}
       <section className="max-w-7xl mx-auto px-4 py-8">
-        <Gallery onPhotoClick={setSelectedPhoto} />
+        <Gallery onPhotoClick={handlePhotoClick} />
       </section>
 
-      {/* About Me Section */}
-      <AboutMe onPhotoClick={setSelectedPhoto} />
+      {/* About */}
+      <AboutMe onPhotoClick={handlePhotoClick} />
 
       {/* Modal */}
-      <Modal photo={selectedPhoto} onClose={() => setSelectedPhoto(null)} />
+      <Modal
+        photo={selectedPhoto}
+        photos={currentSectionPhotos}
+        onClose={() => setSelectedPhoto(null)}
+        onPhotoChange={setSelectedPhoto}
+      />
 
       {/* Footer */}
       <footer className="max-w-7xl mx-auto px-4 py-6 border-t border-gray-200 dark:border-gray-700 text-center text-sm text-gray-500 dark:text-gray-400">
-        © 2025 - Martin Vallée - Tous droits réservés
+        © 2025 Martin Vallée. Tous droits réservés.
       </footer>
     </div>
   );
