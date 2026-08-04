@@ -107,7 +107,7 @@ function Modal({
       </button>
 
       <div
-        className="relative flex items-center justify-center max-h-[80vh] px-4"
+        className="relative flex items-center justify-center w-full h-full px-4 py-4"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -118,19 +118,16 @@ function Modal({
           ‹
         </button>
 
-        <div
-          className={`relative max-w-[37vh] max-h-[80vh] rounded-lg overflow-hidden`}
-          style={{ width: 800, height: 600 }}
-        >
+        <div className="relative flex items-center justify-center w-full h-full rounded-lg overflow-hidden">
           {/* Ancienne photo qui sort */}
           {isTransitioning && displayedPhoto && (
             <Image
               key={"old"}
               src={displayedPhoto.src}
               alt={displayedPhoto.alt}
-              width={800}
-              height={600}
-              className={`object-contain max-h-[80vh] transition-transform duration-300 absolute top-0 left-0 ${
+              width={1600}
+              height={1200}
+              className={`object-contain w-full h-full max-w-[95vw] max-h-[95vh] transition-transform duration-300 absolute top-0 left-0 ${
                 direction === "right"
                   ? "translate-x-0 animate-slide-out-left"
                   : "translate-x-0 animate-slide-out-right"
@@ -145,9 +142,9 @@ function Modal({
               key={"new"}
               src={photo.src}
               alt={photo.alt}
-              width={800}
-              height={600}
-              className={`object-contain max-h-[80vh] transition-transform duration-300 absolute top-0 left-0 ${
+              width={1600}
+              height={1200}
+              className={`object-contain w-full h-full max-w-[95vw] max-h-[95vh] transition-transform duration-300 absolute top-0 left-0 ${
                 direction === "right"
                   ? "animate-slide-in-right"
                   : "animate-slide-in-left"
